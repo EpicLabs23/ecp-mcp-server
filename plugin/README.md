@@ -6,6 +6,7 @@ Run your ECP (Epic Control Panel) hosting account by chatting with Claude. You d
 
 - **"Make me a WordPress site for my bakery on bakery.com"**: full install, HTTPS, and a one-click login to your new site.
 - **"Put my GitHub project online"**, **"Move my site from my old cPanel host"**
+- **"Install n8n on flows.example.com"**: n8n workflow automation on your own domain, with your owner login set up before it goes public.
 - **"Connect my domain"**, **"Add the DNS record Google gave me"**, **"Send www to my main address"**, **"Get the padlock on my site"**
 - **"My site is down"**, **"It shows a 502 error"**, **"I'm locked out of WordPress"**
 - **"Create a database for my app"**, **"Back up my database"**, **"Restore yesterday's backup"**

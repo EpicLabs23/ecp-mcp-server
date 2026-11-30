@@ -59,6 +59,6 @@ Afterwards these help: `ecp_managed_wordpress_purge_cache` (changes not showing)
 4. `ecp_n8n_install` with the domain. It runs 5–10 minutes: poll `ecp_n8n_status` every minute or so until `job.state` is `prepared` (or `failed`: explain `job.error`; call install again to retry).
 5. `ecp_n8n_activate`, then poll status until `running` is true (about a minute), then `ecp_n8n_create_owner`. Only now does the domain reach n8n, so nobody else can claim it first. If it says n8n already has an owner ECP didn't create, stop and tell the user.
 6. Turn on HTTPS for the domain (**ecp-domains-https**), then `ecp_n8n_restart` so n8n switches to https.
-7. Tell them the address and their login, and to download the **encryption key** from the n8n page in ECP and keep it safe: without it a restored backup can't decrypt their saved credentials. You can't fetch it for them.
+7. Tell them the address and their login, and to download the **encryption key** from the n8n page in ECP and keep it safe: without it a restored backup can't decrypt their saved credentials. You can't fetch it for them. Mention that Code nodes run JavaScript only (Python is turned off on this hosting).
 
 Later: `ecp_n8n_update` then `ecp_n8n_activate` (it backs up first; `ecp_n8n_rollback` undoes it, after their OK), `ecp_n8n_restart`, `ecp_n8n_uninstall` (keeps their data unless they explicitly want it deleted).
