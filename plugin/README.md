@@ -59,3 +59,7 @@ Problems or ideas: [open an issue](https://github.com/EpicLabs23/ecp-mcp-server/
 ## License
 
 MIT
+
+## Privacy
+
+The plugin runs on your computer and talks only to your own ECP account; Epic Labs 23 receives nothing through it. Details: [privacy policy](https://github.com/EpicLabs23/ecp-mcp-server/blob/master/PRIVACY.md).

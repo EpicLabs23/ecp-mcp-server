@@ -1,5 +1,12 @@
 # Changelog
 
+## Plugin 0.3.2 — 2026-11-30
+
+Plugin-only release (server unchanged).
+
+### Added
+- Privacy policy ([PRIVACY.md](PRIVACY.md)), linked from the plugin manifest (`privacyPolicyUrl`) and both READMEs.
+
 ## 0.6.1 — 2026-11-30
 
 Plugin 0.3.1 uses this release.

@@ -140,3 +140,7 @@ Releasing the server and the plugin: see [`docs/RELEASE.md`](./docs/RELEASE.md).
 ## License
 
 MIT
+
+## Privacy
+
+See [PRIVACY.md](PRIVACY.md). In short: the server runs on your computer, talks only to your ECP account, and sends nothing to Epic Labs 23.
