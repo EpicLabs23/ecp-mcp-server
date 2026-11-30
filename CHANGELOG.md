@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Added
+- n8n tools for ECP's one-click n8n installer: `ecp_n8n_status`, `ecp_n8n_install`, `ecp_n8n_activate`, `ecp_n8n_create_owner`, `ecp_n8n_update`, `ecp_n8n_rollback`, `ecp_n8n_restart`, `ecp_n8n_uninstall`. Install and update run in the background; the domain is connected only after the owner account is created. There's no tool for the encryption key, which stays on ECP's n8n page. Needs the ECP and EHM releases with the n8n installer (not released yet).
+
 ## 0.5.1 — 2026-11-26
 
 ### Fixed

@@ -14,6 +14,7 @@ All tools act on the one hosting account the plugin is logged into. Tools marked
 ## Websites and apps
 - `ecp_apps_list`, `ecp_apps_get`.
 - `ecp_managed_wordpress_install`: complete WordPress site in one call. Then `_status`, `_events` (install progress/failures), `_sso_login` (one-time wp-admin link, open within a minute), `_reset_admin_password` ⚠, `_purge_cache`, `_set_cache_mode`, `_security`, `_set_xmlrpc`.
+- n8n (workflow automation): `ecp_n8n_status` first. `ecp_n8n_install` (domain; background job, 5–10 min) → poll status until `job.state` is `prepared` → `ecp_n8n_activate` → wait for `running` → `ecp_n8n_create_owner` (the user's email, name and password for n8n; connects the domain). Then `ecp_n8n_update` + `_activate`, `_rollback` ⚠, `_restart`, `_uninstall` ⚠. The encryption key is only on ECP's n8n page. The generic delete/deploy tools refuse the n8n app.
 - From code: `ecp_apps_create_from_git` or `ecp_apps_create_from_upload`, then `ecp_apps_detect` (what the app is and how to run it), `ecp_asdf_recommend` / `ecp_asdf_install` ⚠ (language runtime), `ecp_apps_deploy_step` (configure/install/build/start/stop/restart), `ecp_apps_update_domain` or `ecp_apps_update_static_domain`, `ecp_network_update_port_maps` (connect a running app to its web address).
 - `ecp_apps_tail_logs`, `ecp_apps_flush_logs`: the app program's own log.
 - Git apps: `ecp_apps_git_info`, `ecp_apps_git_pull` (⚠ when discarding edits), `ecp_apps_git_save_credential`, `ecp_apps_git_delete_credential` ⚠.

@@ -15,6 +15,7 @@ import { mssqlTools, postgresTools } from "./tools/relational-engines.js";
 import { systemTools } from "./tools/system.js";
 import { asdfTools } from "./tools/asdf.js";
 import { wordpressHostingTools } from "./tools/wordpress-hosting.js";
+import { n8nTools } from "./tools/n8n.js";
 import { gitIntegrationTools } from "./tools/git-integrations.js";
 import { resourceMonitorTools } from "./tools/resource-monitor.js";
 import { storageBdTools } from "./tools/storage-bd.js";
@@ -89,6 +90,7 @@ const allTools: ToolDef[] = [
   ...systemTools,
   ...asdfTools,
   ...wordpressHostingTools,
+  ...n8nTools,
   ...gitIntegrationTools,
   ...resourceMonitorTools,
   ...storageBdTools,

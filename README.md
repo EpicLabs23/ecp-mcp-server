@@ -17,12 +17,13 @@ It talks to ECP's own API (the same one ECP's web UI uses) as the hosting accoun
 - **asdf** — language runtime version management
 - **Git integrations** — connect GitHub/GitLab/Bitbucket, browse repos, manage per-app deploy webhooks
 - **Managed WordPress** — full install, status/event history, cache mode and purge, security status, XML-RPC toggle, admin password reset, one-time wp-admin login
+- **n8n** — one-click install of n8n (workflow automation) on one of the account's domains, owner account setup, update with rollback, restart, uninstall
 - **Resource monitoring / notifications** — resource status, current-cycle bandwidth use
 - **storage.bd** — backup config and job status
 - **cPanel import** — discover and import sites from a cPanel server over SSH
 - **Shell** — run a command in the account's container and get its exit code and output, with your approval for every command (see Security notes)
 
-**What it deliberately does *not* do:** start a local file backup or restore. Those need a live browser connection for progress; use ECP's own web UI.
+**What it deliberately does *not* do:** start a local file backup or restore. Those need a live browser connection for progress; use ECP's own web UI. It also doesn't hand out n8n's encryption key, which decrypts every credential saved in n8n and would end up in the chat transcript; download it from ECP's n8n page.
 
 ## Easiest: the ECP plugin for Claude
 
