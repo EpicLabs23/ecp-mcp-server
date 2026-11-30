@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.6.1 — 2026-11-30
+
+Plugin 0.3.1 uses this release.
+
+### Changed
+- Reads the ECP plugin's options as `CLAUDE_PLUGIN_OPTION_PANEL_URL`, `CLAUDE_PLUGIN_OPTION_USERNAME`, `CLAUDE_PLUGIN_OPTION_PASSWORD` and `CLAUDE_PLUGIN_OPTION_UPLOAD_FOLDER`, the names the Claude plugin directory accepts. They take precedence over `ECP_URL`, `ECP_ACCOUNT_USERNAME`, `ECP_ACCOUNT_PASSWORD` and `ECP_UPLOAD_DIRS`, which keep working for `.env` and hand-written configs. When the plugin starts the server it gets the 30-day session by default (the plugin can no longer pass `ECP_REMEMBER=true`); an explicit `ECP_REMEMBER` still wins.
+- Plugin: passes its options under those names and needs `ecp-mcp-server@^0.6.1`.
+
 ## 0.6.0 — 2026-11-30
 
 Plugin 0.3.0 uses this release.

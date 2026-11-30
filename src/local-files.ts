@@ -5,6 +5,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import type { EcpClient, LocalFile } from "./ecp-client.js";
 import type { ToolContext } from "./tools/types.js";
+import { pluginOption } from "./config.js";
 
 // Uploads read a file from the machine this server runs on and send it to
 // ECP, so the bytes never pass through the model (which is what capped
@@ -20,11 +21,13 @@ import type { ToolContext } from "./tools/types.js";
 // when the client can't show one.
 
 function configuredDirs(): string[] {
+  // The plugin's "Upload folder" option is one folder (it may contain the
+  // delimiter itself, so it isn't split); ECP_UPLOAD_DIRS is a list.
+  const fromPlugin = pluginOption("upload_folder");
   const raw = process.env.ECP_UPLOAD_DIRS?.trim() ?? "";
   // An unfilled plugin option arrives as the literal "${...}" placeholder.
-  if (!raw || /^\$\{[^}]*\}$/.test(raw)) return [];
-  return raw
-    .split(path.delimiter)
+  const listed = !raw || /^\$\{[^}]*\}$/.test(raw) ? [] : raw.split(path.delimiter);
+  return [...(fromPlugin ? [fromPlugin] : []), ...listed]
     .map((d) => d.trim())
     .filter(Boolean)
     .map((d) => (d.startsWith("~") ? path.join(os.homedir(), d.slice(1)) : d));

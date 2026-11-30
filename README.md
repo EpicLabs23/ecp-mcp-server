@@ -72,6 +72,8 @@ This server is configured entirely through environment variables — no config f
 | `ECP_UPLOAD_DIRS` | no | Folders on this computer that `ecp_files_upload` and the `sql_file_path` imports may read from without asking, separated by `:` (`;` on Windows). Your MCP client's own working folders (MCP roots, e.g. Claude Code's project folder) are always allowed. |
 | `ECP_TLS_INSECURE` | no | Dev-only escape hatch for a self-signed ECP instance. Never set this for a real account — see the comment in `.env.sample`. |
 
+The ECP plugin passes its options as `CLAUDE_PLUGIN_OPTION_PANEL_URL`, `_USERNAME`, `_PASSWORD` and `_UPLOAD_FOLDER` (the names the Claude plugin directory accepts). They take precedence over the `ECP_*` names above, and a plugin setup gets the 30-day session unless `ECP_REMEMBER` says otherwise.
+
 ## Use it
 
 ### Claude Code

@@ -54,10 +54,21 @@ const value = (name: string): string => {
   return /^\$\{[^}]*\}$/.test(v) ? "" : v;
 };
 
+// The ECP plugin passes its options under the names the Claude plugin
+// directory accepts: CLAUDE_PLUGIN_OPTION_<option key>, from the userConfig
+// in plugin/.claude-plugin/plugin.json. They win over the ECP_* names, which
+// stay for .env and hand-written MCP configs.
+export const pluginOption = (key: string): string => value(`CLAUDE_PLUGIN_OPTION_${key.toUpperCase()}`);
+
 export function loadConfig(): ConfigResult {
-  const address = value("ECP_URL") || value("ECP_API_BASE_URL");
-  const username = value("ECP_ACCOUNT_USERNAME");
-  const password = value("ECP_ACCOUNT_PASSWORD");
+  const fromPlugin = pluginOption("panel_url");
+  const address = fromPlugin || value("ECP_URL") || value("ECP_API_BASE_URL");
+  const username = pluginOption("username") || value("ECP_ACCOUNT_USERNAME");
+  const password = pluginOption("password") || value("ECP_ACCOUNT_PASSWORD");
+  // The plugin can't pass fixed values, so it gets the 30-day session it
+  // used to ask for with ECP_REMEMBER=true. An explicit ECP_REMEMBER wins.
+  const rememberSetting = value("ECP_REMEMBER").toLowerCase();
+  const remember = rememberSetting ? rememberSetting === "true" : Boolean(fromPlugin);
 
   let apiBaseUrl: string | undefined;
   if (address) {
@@ -83,7 +94,7 @@ export function loadConfig(): ConfigResult {
       apiBaseUrl,
       username,
       password,
-      remember: value("ECP_REMEMBER").toLowerCase() === "true",
+      remember,
     },
   };
 }
