@@ -113,6 +113,24 @@ Add to your `claude_desktop_config.json`:
 
 This is a standard stdio MCP server (`@modelcontextprotocol/sdk`) — any compliant client can spawn `npx ecp-mcp-server` with the env vars above and use it.
 
+### Inside another MCP server (library)
+
+A hosting provider's own MCP server can mount the same tools. Importing the package starts nothing:
+
+```ts
+import { EcpClient, createToolContext, ecpToolInstructions, registerEcpTools } from "ecp-mcp-server";
+
+// Sign in with a one-time code minted by EHM for this account (fetched again whenever the
+// session runs out), or with { username, password } as the standalone server does.
+const client = new EcpClient({ baseUrl: "https://example.com:2324/api", getSignInCode });
+registerEcpTools(server, {
+  getClient: () => client, // called on every tool call, so it can switch accounts
+  context: createToolContext(server, "https://example.com:2323"),
+});
+```
+
+Fetch the code inside your server and pass it straight to `EcpClient`. Never route it through the chat: it signs in as the account for 60 seconds.
+
 ## Security notes
 
 Worth understanding before you point this at an account you care about:

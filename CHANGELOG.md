@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.7.0 — 2026-12-04
+
+### Added
+- Library use: `import { EcpClient, registerEcpTools, createToolContext, ecpToolInstructions, allEcpTools } from "ecp-mcp-server"` mounts the ECP tools on another MCP server. The package's main entry is now the library (`dist/lib.js`, with type declarations); the `ecp-mcp-server` command still starts the standalone server.
+- `EcpClient` can sign in with a one-time code instead of a password (`getSignInCode`), redeemed at ECP's `/auth/sso`. A new code is fetched whenever the session runs out.
+
+### Changed
+- The standalone server is built from the library; its tools, instructions and audit log are unchanged.
+
 ## Plugin 0.3.2 — 2026-11-30
 
 Plugin-only release (server unchanged).

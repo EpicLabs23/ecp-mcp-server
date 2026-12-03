@@ -11,11 +11,21 @@ import { pipeline } from "node:stream/promises";
 // us), refresh proactively before the access token expires or reactively on
 // a 401.
 
+/**
+ * How the client signs in. Exactly one of:
+ * - `username` + `password`: the account's own login, as ecp-ui does.
+ * - `getSignInCode`: a function that fetches a fresh one-time sign-in code
+ *   (minted by EHM for this account, e.g. through a billing panel), redeemed at
+ *   ecp-go's `POST /auth/sso`. Called again whenever the session runs out, so
+ *   the code never has to be stored. The code is a 60-second credential: pass
+ *   it straight from wherever it was minted, never through a chat.
+ */
 export interface EcpClientOptions {
   baseUrl: string;
-  username: string;
-  password: string;
+  username?: string;
+  password?: string;
   remember?: boolean;
+  getSignInCode?: () => Promise<string>;
 }
 
 interface AuthResponse {
@@ -70,6 +80,7 @@ export class EcpClient {
   private readonly username: string;
   private readonly password: string;
   private readonly remember: boolean;
+  private readonly getSignInCode: (() => Promise<string>) | null;
 
   private accessToken: string | null = null;
   private accessTokenExpiresAt = 0;
@@ -77,9 +88,19 @@ export class EcpClient {
 
   constructor(opts: EcpClientOptions) {
     this.baseUrl = opts.baseUrl.replace(/\/+$/, "");
-    this.username = opts.username;
-    this.password = opts.password;
+    this.username = opts.username ?? "";
+    this.password = opts.password ?? "";
     this.remember = opts.remember ?? false;
+    this.getSignInCode = opts.getSignInCode ?? null;
+    const hasPassword = this.username !== "" && this.password !== "";
+    if (hasPassword === (this.getSignInCode !== null)) {
+      throw new Error("EcpClient needs either a username and password or getSignInCode, not both.");
+    }
+  }
+
+  /** The ECP API address this client talks to (ecp-go, port 2324). */
+  get apiBaseUrl(): string {
+    return this.baseUrl;
   }
 
   private captureRefreshCookie(res: Response): void {
@@ -99,6 +120,10 @@ export class EcpClient {
   }
 
   private async login(): Promise<void> {
+    if (this.getSignInCode) {
+      await this.loginWithCode(this.getSignInCode);
+      return;
+    }
     let res: Response;
     try {
       res = await fetch(`${this.baseUrl}/auth/login`, {
@@ -111,13 +136,7 @@ export class EcpClient {
         }),
       });
     } catch (err) {
-      // fetch only throws for transport problems (DNS, refused, TLS), and its
-      // own message is just "fetch failed" - name the address and the cause.
-      const cause = (err as { cause?: { code?: string; message?: string } }).cause;
-      const detail = cause?.code ?? cause?.message ?? (err as Error).message;
-      throw new Error(
-        `Couldn't reach ECP at ${this.baseUrl} (${detail}). Check the panel address in the settings and that the server is online.`,
-      );
+      throw this.unreachable(err);
     }
     if (!res.ok) {
       const text = await res.text().catch(() => "");
@@ -131,6 +150,44 @@ export class EcpClient {
     this.captureRefreshCookie(res);
     const data = (await res.json()) as AuthResponse;
     this.setAccessToken(data.access_token);
+  }
+
+  /**
+   * One-time code sign-in. ecp-go forwards the code to EHM with its own
+   * primary domain, so a code minted for another account is refused there.
+   * The code is used once and dropped; nothing about it is kept or logged.
+   */
+  private async loginWithCode(getCode: () => Promise<string>): Promise<void> {
+    const code = await getCode();
+    let res: Response;
+    try {
+      res = await fetch(`${this.baseUrl}/auth/sso`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ code }),
+      });
+    } catch (err) {
+      throw this.unreachable(err);
+    }
+    if (!res.ok) {
+      // The body may echo details from EHM; the status is enough to act on.
+      throw new Error(
+        `ECP didn't accept the one-time sign-in code (${res.status}). It may have expired; try again.`,
+      );
+    }
+    this.captureRefreshCookie(res);
+    const data = (await res.json()) as AuthResponse;
+    this.setAccessToken(data.access_token);
+  }
+
+  // fetch only throws for transport problems (DNS, refused, TLS), and its own
+  // message is just "fetch failed" - name the address and the cause.
+  private unreachable(err: unknown): Error {
+    const cause = (err as { cause?: { code?: string; message?: string } }).cause;
+    const detail = cause?.code ?? cause?.message ?? (err as Error).message;
+    return new Error(
+      `Couldn't reach ECP at ${this.baseUrl} (${detail}). Check the panel address in the settings and that the server is online.`,
+    );
   }
 
   private async refresh(): Promise<void> {
