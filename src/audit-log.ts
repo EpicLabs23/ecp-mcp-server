@@ -44,7 +44,8 @@ const REDACT_KEYS = new Set([
   "private_key",
 ]);
 
-function redact(value: unknown): unknown {
+/** Replaces passwords, keys and file/SQL contents with "[redacted]" (recursively). */
+export function redact(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(redact);
   if (value && typeof value === "object") {
     return Object.fromEntries(

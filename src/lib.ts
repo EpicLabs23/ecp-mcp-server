@@ -12,7 +12,7 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { fileURLToPath } from "node:url";
 import type { EcpClient } from "./ecp-client.js";
-import { auditLog } from "./audit-log.js";
+import { auditLog, redact } from "./audit-log.js";
 import type { AuditEntry } from "./audit-log.js";
 import { accountTools } from "./tools/account.js";
 import { appsTools } from "./tools/apps.js";
@@ -79,6 +79,12 @@ When a task needs something this server has no tool for (or the user's client ca
  * Approval prompts (MCP elicitation) and the client's shared folders (MCP
  * roots) for the tools, through `server`. `panelUrl` (or a function giving it,
  * for a server whose account can change) is named when a prompt can't be shown.
+ *
+ * Only for a server running on the user's own computer (stdio): the folders the
+ * client reports become folders the upload tools may read from without asking.
+ * A server reachable over a network must not trust a remote client's folders;
+ * pass its own `ToolContext` whose `listRoots` returns a server-side list (or
+ * none), or leave the local-file tools out with `include`.
  */
 export function createToolContext(server: McpServer, panelUrl: string | (() => string)): ToolContext {
   const panel = typeof panelUrl === "function" ? panelUrl : () => panelUrl;
@@ -118,7 +124,11 @@ export interface RegisterEcpToolsOptions {
    */
   getClient: () => EcpClient | Promise<EcpClient>;
   context: ToolContext;
-  /** Where each call is recorded. Defaults to this package's local audit log. */
+  /**
+   * Where each call is recorded. Defaults to this package's local audit log.
+   * Arguments are redacted (passwords, keys, file and SQL contents) before any
+   * sink sees them.
+   */
   audit?: (entry: AuditEntry) => Promise<void>;
   /** Register only some tools (by name). Defaults to all of them. */
   include?: (tool: ToolDef) => boolean;
@@ -136,13 +146,13 @@ export function registerEcpTools(server: McpServer, opts: RegisterEcpToolsOption
         try {
           const client = await opts.getClient();
           const result = await tool.handler(args, client, opts.context);
-          await audit({ tool: tool.name, args, result: "success" });
+          await audit({ tool: tool.name, args: redact(args), result: "success" });
           return {
             content: [{ type: "text" as const, text: JSON.stringify(result ?? null, null, 2) }],
           };
         } catch (err) {
           const message = err instanceof Error ? err.message : String(err);
-          await audit({ tool: tool.name, args, result: "error", detail: message });
+          await audit({ tool: tool.name, args: redact(args), result: "error", detail: message });
           return {
             content: [{ type: "text" as const, text: `Error calling ${tool.name}: ${message}` }],
             isError: true,

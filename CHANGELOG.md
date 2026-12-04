@@ -1,6 +1,16 @@
 # Changelog
 
-## 0.7.0 — 2026-12-04
+## 0.7.1 — 2026-12-04
+
+First npm release of the library entry (0.7.0 was tagged but never published).
+
+### Fixed
+- Library: tool arguments are redacted (passwords, keys, file and SQL contents) before any audit sink sees them, including one passed as `audit` to `registerEcpTools`. Before, only the built-in log redacted.
+
+### Changed
+- Library: `createToolContext` documents that it trusts the client's folders (MCP roots) for uploads, so it's for servers on the user's own computer; a network-reachable server should pass its own `listRoots` or leave the local-file tools out.
+
+## 0.7.0 — 2026-12-04 (not published)
 
 ### Added
 - Library use: `import { EcpClient, registerEcpTools, createToolContext, ecpToolInstructions, allEcpTools } from "ecp-mcp-server"` mounts the ECP tools on another MCP server. The package's main entry is now the library (`dist/lib.js`, with type declarations); the `ecp-mcp-server` command still starts the standalone server.
