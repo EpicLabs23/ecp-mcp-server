@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "hosting23": {
+      "command": "npx",
+      "args": ["-y", "hosting23-mcp@^0.1.0"],
+      "env": {
+        "CLAUDE_PLUGIN_OPTION_UPLOAD_FOLDER": "${user_config.upload_folder}"
+      }
+    }
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "name": "hosting23",
+  "version": "0.1.0",
+  "description": "Buy, pay for and run your hosting23.com domains, hosting and business email from chat, then put your website or app online on the hosting you bought. You sign in on hosting23 in your browser; no password goes into the chat.",
+  "author": {
+    "name": "Epic Labs 23",
+    "url": "https://hosting23.com"
+  },
+  "homepage": "https://github.com/EpicLabs23/ecp-mcp-server/tree/master/hosting23-plugin#readme",
+  "repository": "https://github.com/EpicLabs23/ecp-mcp-server",
+  "license": "MIT",
+  "privacyPolicyUrl": "https://github.com/EpicLabs23/ecp-mcp-server/blob/master/hosting23-plugin/PRIVACY.md",
+  "keywords": [
+    "hosting23",
+    "hosting",
+    "domains",
+    "dns",
+    "email",
+    "wordpress",
+    "deploy",
+    "ecp"
+  ],
+  "icon": "./.claude-plugin/icon.png",
+  "userConfig": {
+    "upload_folder": {
+      "type": "directory",
+      "title": "Upload folder",
+      "description": "Optional. A folder on your computer Claude may upload website files from without asking each time, e.g. your website's folder. Files anywhere else ask for your OK first.",
+      "required": false
+    }
+  }
+}

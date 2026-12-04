@@ -5,13 +5,19 @@
     "url": "https://github.com/EpicLabs23"
   },
   "metadata": {
-    "description": "Claude plugins for Epic Hosting (EHM / ECP)."
+    "description": "Claude plugins for Epic Hosting (EHM / ECP) and hosting23.com."
   },
   "plugins": [
     {
       "name": "ecp",
       "source": "./plugin",
       "description": "Run your ECP hosting account from chat: websites, domains, HTTPS, databases, files and backups, no server knowledge needed.",
+      "category": "productivity"
+    },
+    {
+      "name": "hosting23",
+      "source": "./hosting23-plugin",
+      "description": "Buy, pay for and run your hosting23.com domains, hosting and business email from chat, then put your website or app online on the hosting you bought.",
       "category": "productivity"
     }
   ]
