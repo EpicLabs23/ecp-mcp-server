@@ -38,6 +38,8 @@ It asks for your ECP panel address, username and password (the password goes to 
 
 hosting23.com customers: install the **hosting23** plugin from the same marketplace instead (`/plugin install hosting23@epiclabs23`). It includes these ECP tools for the hosting you buy there, and you sign in on hosting23 in your browser, so no panel password is needed. See [`hosting23-plugin/README.md`](./hosting23-plugin/README.md).
 
+For ChatGPT desktop, build the [Hosting23 plugin](./hosting23-chatgpt/README.md). It bundles the same Hosting23 MCP server and ECP tools.
+
 The rest of this page is for using the server directly with any MCP client.
 
 ## Requirements
