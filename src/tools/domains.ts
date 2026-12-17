@@ -20,6 +20,32 @@ const dnsRecordShape = {
   priority: z.number().optional(),
 };
 
+// As the zone listing shows names: relative to the zone, "@" for the apex.
+// A full name inside the zone (with or without the trailing dot) is accepted,
+// the same way EHM's toZoneRelativeName reads it.
+function zoneRelativeName(zone: string, name: string | undefined): string {
+  const n = String(name ?? "").trim().toLowerCase().replace(/\.$/, "");
+  const z = zone.toLowerCase().replace(/\.$/, "");
+  if (n === "" || n === "@" || n === z) return "@";
+  return n.endsWith(`.${z}`) ? n.slice(0, -(z.length + 1)) : n;
+}
+
+interface ListedRecord {
+  name?: string;
+  type?: string;
+  ttl?: number;
+  value?: string;
+  fields?: { value?: string };
+}
+
+const listedValue = (r: ListedRecord): string | undefined => r.value ?? r.fields?.value;
+
+// TXT values come back unquoted; accept a quoted one too.
+function recordValue(value: string | undefined): string {
+  const v = String(value ?? "").trim();
+  return v.length >= 2 && v.startsWith('"') && v.endsWith('"') ? v.slice(1, -1) : v;
+}
+
 export const domainTools: ToolDef[] = [
   {
     name: "ecp_domains_list_all",
@@ -68,7 +94,7 @@ export const domainTools: ToolDef[] = [
     handler: async (args, client) => client.request("POST", "domain/remove-redirect", { body: args }),
   },
 
-  // DNS (Bind9-backed zones only - domains on Cloudflare are managed there instead)
+  // DNS (zones on Epic DNS only - domains whose DNS is elsewhere, e.g. Cloudflare, are managed there instead)
   {
     name: "ecp_dns_list_records",
     description: "List DNS records for a domain's zone.",
@@ -90,6 +116,50 @@ export const domainTools: ToolDef[] = [
       confirm: z.literal(true),
     },
     handler: async (args, client) => client.request("POST", "dns/delete-record", { body: args }),
+  },
+  {
+    name: "ecp_dns_update_record",
+    description:
+      "Change one DNS record in a domain's zone: `old` is the record as ecp_dns_list_records shows it (name/type/ttl/value), `record` is what it becomes. " +
+      "The new record is added before the old one is removed, so the name never goes without a value; if removing the old one fails, both stay and the error says so. " +
+      "`old` must match a record in the zone (name, type and value); otherwise nothing changes and the error lists that name's current values. SOA and the zone's own NS records can't be changed. " +
+      "Names are relative to the zone (e.g. `www`, `@`); a full name inside the zone is accepted too. Changing a record can break the site or email.",
+    inputSchema: {
+      domain: z.string(),
+      old: z.object(dnsRecordShape),
+      record: z.object(dnsRecordShape),
+      confirm: z.literal(true),
+    },
+    // EHM treats an `old` that matches nothing as already gone: it adds the
+    // new value and succeeds, leaving the record meant to be replaced. So
+    // find `old` in the zone first, and send EHM the record as listed (a
+    // quoted TXT or a full name in `old` would otherwise miss on its side).
+    handler: async (args, client) => {
+      const domain = String(args.domain);
+      const given = args.old as z.infer<z.ZodObject<typeof dnsRecordShape>>;
+      const listed = await client.request("GET", `dns/records/domain/${domain}`);
+      const records = (Array.isArray(listed) ? listed : []) as ListedRecord[];
+      const oldName = zoneRelativeName(domain, given.name);
+      const oldType = given.type.toUpperCase();
+      if (oldType === "SOA" || (oldType === "NS" && oldName === "@")) {
+        throw new Error("The zone's SOA and its own NS records are managed by the hosting and can't be changed.");
+      }
+      const sameName = records.filter(
+        (r) => zoneRelativeName(domain, r.name) === oldName && String(r.type ?? "").toUpperCase() === oldType,
+      );
+      const wanted = recordValue(given.value ?? given.content);
+      const match = sameName.find((r) => recordValue(listedValue(r)) === wanted);
+      if (!match) {
+        throw new Error(
+          `No ${oldType} record named ${oldName} with that value is in ${domain}. ` +
+            (sameName.length
+              ? `Its current values: ${sameName.map((r) => JSON.stringify(listedValue(r))).join(", ")}. Pass one of them as old.value.`
+              : "Use ecp_dns_list_records to see the zone, or ecp_dns_add_record to add a new record."),
+        );
+      }
+      const old = { name: match.name, type: match.type, ttl: match.ttl, value: listedValue(match) };
+      return client.request("POST", "dns/update-record", { body: { domain, old, record: args.record } });
+    },
   },
 
   // Cross-install claim (ehm-api docs/DNS.md): when another EHM install

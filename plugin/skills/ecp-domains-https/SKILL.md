@@ -25,7 +25,7 @@ A domain is bought at a **registrar** (GoDaddy, Namecheap, Cloudflare…). For i
 
 - Common asks, translated: "verify my domain for Google" → TXT record with the value they were given; "set up email with Google/Microsoft" → the MX and TXT records that provider lists (this hosting doesn't provide mailboxes itself); "point a subdomain somewhere else" → CNAME or A record.
 - `ecp_dns_add_record` with name, type, value, ttl (3600 is fine). Read back with `ecp_dns_list_records`.
-- Deleting (`ecp_dns_delete_record`) can break email or the site: say what the record does and get a yes.
+- Changing a value (`ecp_dns_update_record`, with the record as listed as `old`) or deleting one (`ecp_dns_delete_record`) can break email or the site: say what the record does and get a yes.
 
 ## Redirects
 

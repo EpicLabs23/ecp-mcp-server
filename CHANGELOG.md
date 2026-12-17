@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Added
+- `ecp_dns_update_record`: change one DNS record in place (ECP's `POST /dns/update-record`). The new value is added before the old one is removed. Needs ecp-go and ehm-api with T-DNSCHK.
+
 ## 0.7.1 — 2026-12-04
 
 First npm release of the library entry (0.7.0 was tagged but never published).

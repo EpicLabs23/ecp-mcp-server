@@ -27,7 +27,7 @@ All tools act on the one hosting account the plugin is logged into. Tools marked
 ## Domains, DNS, HTTPS
 - `ecp_domains_list_all`, `ecp_domains_list_additional`, `ecp_domains_add_domain`, `ecp_domains_add_subdomain`, `ecp_domains_delete` ⚠.
 - `ecp_domains_set_redirect`, `ecp_domains_remove_redirect`.
-- `ecp_dns_list_records`, `ecp_dns_add_record`, `ecp_dns_delete_record` ⚠.
+- `ecp_dns_list_records`, `ecp_dns_add_record`, `ecp_dns_update_record` ⚠, `ecp_dns_delete_record` ⚠.
 - `ecp_dns_claim_status`, `ecp_dns_claim_request`, `ecp_dns_claim_verify`: take over a domain's DNS zone held by another install.
 - `ecp_ssl_request_lets_encrypt` ⚠ (free HTTPS, the usual choice), `ecp_ssl_available_certificates` (what's installed, expiry), `ecp_ssl_upload_certificate` ⚠ (a bought certificate), self-signed variants (testing only).
 - `ecp_network_port_maps`, `ecp_network_domain_port_maps`.
