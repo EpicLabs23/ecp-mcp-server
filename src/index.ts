@@ -2,8 +2,10 @@
 import "dotenv/config";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
-import { EcpClient } from "./ecp-client.js";
-import { loadConfig, panelUrlFromApiBase } from "./config.js";
+import { loadSettings, normalizeApiBaseUrl, panelUrlFromApiBase } from "./config.js";
+import { AccountManager } from "./connections/manager.js";
+import { AccountStore, defaultStateDir } from "./connections/store.js";
+import { registerAccountTools } from "./connections/tools.js";
 import { createToolContext, ecpToolInstructions, registerEcpTools } from "./lib.js";
 import { createRequire } from "node:module";
 
@@ -22,45 +24,47 @@ if ((process.env.ECP_TLS_INSECURE ?? "false").toLowerCase() === "true") {
 // the published one.
 const { version } = createRequire(import.meta.url)("../package.json") as { version: string };
 
-// A missing or bad setting doesn't stop the server: it still starts, and every
-// tool answers with what's wrong. In a chat client a server that exits at
-// launch just shows up as "failed", which tells a non-technical user nothing.
-const configResult = loadConfig();
-const client = configResult.ok
-  ? new EcpClient({
-      baseUrl: configResult.config.apiBaseUrl,
-      username: configResult.config.username,
-      password: configResult.config.password,
-      remember: configResult.config.remember,
-    })
-  : null;
-const setupProblem = configResult.ok
-  ? null
-  : `${configResult.problem} Add the missing details in this MCP server's settings (in the ECP plugin: its options; otherwise the ECP_URL, ECP_ACCOUNT_USERNAME and ECP_ACCOUNT_PASSWORD environment variables), then restart the chat app.`;
-if (setupProblem) console.error(`[ecp-mcp-server] ${setupProblem}`);
+// Accounts are approved in their own ECP panel in the browser
+// (ecp_accounts_connect); no ECP password is kept or read. A bad setting
+// doesn't stop the server: in a chat client a server that exits at launch
+// just shows up as "failed", which tells a non-technical user nothing.
+const settings = loadSettings();
+if (settings.problem) console.error(`[ecp-mcp-server] ${settings.problem}`);
+if (settings.passwordIgnored) {
+  console.error(
+    "[ecp-mcp-server] An ECP username/password is set (ECP_ACCOUNT_USERNAME / ECP_ACCOUNT_PASSWORD or the plugin's options). They're no longer used: connect accounts with ecp_accounts_connect, then delete them from your settings.",
+  );
+}
 
-// ecp-go serves its browser UI on port 2323 and its API (what this server
-// talks to) on 2324, same host - derived here so the "go do this in ecp-ui"
-// guidance below points at a real, clickable URL instead of a vague
-// pointer.
-const apiBaseUrl = configResult.ok ? configResult.config.apiBaseUrl : configResult.apiBaseUrl;
-const ecpUiUrl = apiBaseUrl ? panelUrlFromApiBase(apiBaseUrl) : "your ECP panel (port 2323 of your domain)";
+const accounts = new AccountManager(new AccountStore(defaultStateDir()));
+
+// Where to send the user for what the tools can't do: the panel of the
+// account in use. ecp-go serves its browser UI on 2323 and its API on 2324.
+let panelInUse: string | null = null;
+const panelUrl = (): string =>
+  panelInUse ??
+  (settings.defaultPanel ? panelUrlFromApiBase(normalizeApiBaseUrl(settings.defaultPanel)) : "your ECP panel (port 2323 of your domain)");
 
 const server = new McpServer(
   { name: "ecp-mcp-server", version },
   {
-    instructions: `This server manages one ECP hosting account's apps, domains, databases, files, PHP, SSL, and related settings.
+    instructions: `This server manages ECP hosting accounts: apps, domains, databases, files, PHP, SSL, and related settings. It can hold several accounts; the ECP tools work on the one in use (ecp_accounts_list shows them, ecp_accounts_switch changes it). Before changing anything, make sure the account in use is the one the user means.
 
-${ecpToolInstructions(ecpUiUrl)}`,
+If no account is connected, call ecp_accounts_connect with the panel address: the customer approves this app in their ECP panel in the browser. Never ask for an ECP password in the chat.
+
+${ecpToolInstructions("the panel of the account in use (ecp_accounts_list shows its address)")}`,
   },
 );
 
+registerAccountTools(server, accounts, { defaultPanel: () => settings.defaultPanel });
+
 registerEcpTools(server, {
-  getClient: () => {
-    if (!client) throw new Error(setupProblem ?? "ECP isn't set up yet.");
+  getClient: async () => {
+    const client = await accounts.activeClient();
+    panelInUse = panelUrlFromApiBase(client.apiBaseUrl);
     return client;
   },
-  context: createToolContext(server, ecpUiUrl),
+  context: createToolContext(server, panelUrl),
 });
 
 async function main(): Promise<void> {

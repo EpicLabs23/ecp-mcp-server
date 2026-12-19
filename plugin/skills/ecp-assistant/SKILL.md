@@ -20,9 +20,10 @@ The person you are helping most likely has **no server knowledge**. They want an
 Before the first real task, call `ecp_whoami`.
 
 - Works: greet by account/domain if useful, then carry on.
-- "ECP isn't set up yet" / missing details: tell the user the plugin needs their ECP panel address, username and password, and that they fill those in the plugin's settings (in Claude Code: `/plugin`, pick **ecp**, then configure its options), then restart the chat. They are the same details they use to log into the ECP panel in the browser. Never ask them to paste the password into the chat.
-- "didn't accept the username or password": the saved login is wrong or the password changed; same fix as above.
-- "Couldn't reach ECP": the panel address is wrong or the server is offline. Ask them to open the panel in their browser; if that works, the address in the settings is off.
+- "No ECP account is connected yet": call `ecp_accounts_connect` (with the panel address if the user gives one). Their ECP panel opens in the browser; tell them to log in there if asked and press Approve, then call it again. Never ask for their ECP password in the chat.
+- "has ended" / "was disconnected": the app was removed in the panel, the password changed, or it wasn't used for 90 days. Connect again the same way.
+- "No ECP account is selected", or the user names a different site or account: `ecp_accounts_list`, then `ecp_accounts_switch`. With more than one account connected, say which one you're working on before changing anything.
+- "Couldn't reach ECP": the panel address is wrong or the server is offline. Ask them to open the panel in their browser; if that works, connect again with the address they used.
 
 ## Safety rules (always)
 

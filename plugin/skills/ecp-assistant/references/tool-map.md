@@ -1,6 +1,11 @@
 # ECP tool map
 
-All tools act on the one hosting account the plugin is logged into. Tools marked ⚠ need `confirm: true`, which you pass only after the user has agreed in plain words.
+All tools act on the connected account in use (several can be connected; see Accounts below). Tools marked ⚠ need `confirm: true`, which you pass only after the user has agreed in plain words.
+
+## Accounts
+- `ecp_accounts_connect`: connect an account; the user approves in their ECP panel in the browser. Call again after they approve. Never ask for the ECP password.
+- `ecp_accounts_list`, `ecp_accounts_switch` (by username or panel address): which accounts are connected, and change the one in use. Say which account before changing anything.
+- `ecp_accounts_disconnect`: ends the connection in the panel and forgets it here (needs a yes).
 
 ## Account and health
 - `ecp_whoami`: who we're logged in as (connection check).

@@ -10,27 +10,22 @@
   "repository": "https://github.com/EpicLabs23/ecp-mcp-server",
   "license": "MIT",
   "privacyPolicyUrl": "https://github.com/EpicLabs23/ecp-mcp-server/blob/master/PRIVACY.md",
-  "keywords": ["ecp", "hosting", "wordpress", "domains", "ssl", "databases", "control-panel"],
+  "keywords": [
+    "ecp",
+    "hosting",
+    "wordpress",
+    "domains",
+    "ssl",
+    "databases",
+    "control-panel"
+  ],
   "icon": "./.claude-plugin/icon.png",
   "userConfig": {
     "panel_url": {
       "type": "string",
       "title": "ECP panel address",
-      "description": "The address you open to log into ECP, e.g. https://example.com:2323 (just example.com works too).",
-      "required": true
-    },
-    "username": {
-      "type": "string",
-      "title": "ECP username",
-      "description": "The username you log into ECP with.",
-      "required": true
-    },
-    "password": {
-      "type": "string",
-      "title": "ECP password",
-      "description": "The password you log into ECP with. Kept in your system's secure storage.",
-      "sensitive": true,
-      "required": true
+      "description": "Optional. The address you open to log into ECP, e.g. https://example.com:2323 (just example.com works too). You connect your account by approving it in that panel in your browser; no password is saved.",
+      "required": false
     },
     "upload_folder": {
       "type": "directory",

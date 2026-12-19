@@ -17,7 +17,7 @@ Run your ECP (Epic Control Panel) hosting account by chatting with Claude. You d
 
 You need:
 
-1. An ECP hosting account, with the **panel address** (the address you open to log into ECP, like `https://example.com:2323`), your **username** and your **password**.
+1. An ECP hosting account, and its **panel address** (the address you open to log into ECP, like `https://example.com:2323`).
 2. **Node.js** installed on your computer (version 18 or newer, from [nodejs.org](https://nodejs.org), the "LTS" download). The plugin uses it to talk to your account.
 3. Claude Code (terminal, desktop app, or VS Code / JetBrains extension).
 
@@ -30,13 +30,13 @@ In Claude, type:
 /plugin install ecp@epiclabs23
 ```
 
-Claude then asks for your panel address, username and password. The password is kept in your computer's secure storage, not in a plain file. Restart Claude when it's done, then say **"check my hosting"** to make sure it's connected.
+Claude can ask for your panel address. Restart Claude when it's done, then say **"connect my hosting"**: your ECP panel opens in the browser, you log in there if needed and press **Approve**. Your ECP password is never given to Claude or saved on your computer. You can connect more than one account and ask Claude to switch between them.
 
-To change those details later: `/plugin`, choose **ecp**, then its options.
+To remove the connection: ask Claude to disconnect, or in the panel go to **System › Connected Apps** and press Remove.
 
 ## How it keeps you safe
 
-- It acts only on the one account you log in with, with the same permissions you have in the ECP panel.
+- It acts only on accounts you approved in their own panel, one at a time, with the same permissions you have there. Claude can't approve another app for you.
 - Before anything that deletes, overwrites or could take a site offline, Claude explains in plain words what will happen and waits for your "yes".
 - Running a command on the server always shows you the exact command in an approval prompt first. Saying no runs nothing.
 - Every action is written to a local log file on your computer.

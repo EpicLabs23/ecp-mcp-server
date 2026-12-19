@@ -26,6 +26,18 @@ export interface EcpClientOptions {
   password?: string;
   remember?: boolean;
   getSignInCode?: () => Promise<string>;
+  tokenSource?: EcpTokenSource;
+}
+
+/**
+ * Access tokens from somewhere else, e.g. a connected app approved in the
+ * panel (connections/), which keeps and rotates its own refresh token.
+ */
+export interface EcpTokenSource {
+  /** A current access token, refreshed first if it's about to expire. */
+  getAccessToken(): Promise<string>;
+  /** A new access token, after ECP refused the current one (401). */
+  renewAccessToken(): Promise<string>;
 }
 
 interface AuthResponse {
@@ -81,6 +93,7 @@ export class EcpClient {
   private readonly password: string;
   private readonly remember: boolean;
   private readonly getSignInCode: (() => Promise<string>) | null;
+  private readonly tokenSource: EcpTokenSource | null;
 
   private accessToken: string | null = null;
   private accessTokenExpiresAt = 0;
@@ -92,9 +105,11 @@ export class EcpClient {
     this.password = opts.password ?? "";
     this.remember = opts.remember ?? false;
     this.getSignInCode = opts.getSignInCode ?? null;
+    this.tokenSource = opts.tokenSource ?? null;
     const hasPassword = this.username !== "" && this.password !== "";
-    if (hasPassword === (this.getSignInCode !== null)) {
-      throw new Error("EcpClient needs either a username and password or getSignInCode, not both.");
+    const modes = [hasPassword, this.getSignInCode !== null, this.tokenSource !== null].filter(Boolean).length;
+    if (modes !== 1) {
+      throw new Error("EcpClient needs exactly one of: a username and password, getSignInCode, or tokenSource.");
     }
   }
 
@@ -191,6 +206,10 @@ export class EcpClient {
   }
 
   private async refresh(): Promise<void> {
+    if (this.tokenSource) {
+      this.accessToken = await this.tokenSource.renewAccessToken();
+      return;
+    }
     if (!this.refreshCookie) {
       await this.login();
       return;
@@ -211,6 +230,10 @@ export class EcpClient {
   }
 
   private async ensureAccessToken(): Promise<string> {
+    if (this.tokenSource) {
+      this.accessToken = await this.tokenSource.getAccessToken();
+      return this.accessToken;
+    }
     if (!this.accessToken) {
       await this.login();
     } else if (Date.now() >= this.accessTokenExpiresAt) {

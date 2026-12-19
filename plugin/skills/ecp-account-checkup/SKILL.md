@@ -41,5 +41,6 @@ Summarise unread ones in plain words. Mark read (`ecp_notifications_mark_read` /
 
 ## Account password and settings
 
-- The ECP login password can't be changed from ECP or from chat; the hosting provider changes it. If it changes, the plugin's saved password must be updated too (plugin settings), or the next session can't log in.
+- The ECP login password can't be changed from ECP or from chat; the hosting provider changes it. A password change ends this app's connection; connect again with `ecp_accounts_connect`.
+- Connected apps (this one included) are listed in the panel under System › Connected Apps, where the user can remove any of them.
 - Firewall (`ecp_system_set_waf`): keep it on. Turning it off removes protection for every site; only with a clear reason and a yes.

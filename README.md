@@ -34,7 +34,7 @@ For people who just want to run their hosting from chat, without editing config 
 /plugin install ecp@epiclabs23
 ```
 
-It asks for your ECP panel address, username and password (the password goes to your system's secure storage). See [`plugin/README.md`](./plugin/README.md).
+It can ask for your ECP panel address. You then connect your account by approving the app in your ECP panel in the browser; no ECP password is given to Claude or saved on your computer. See [`plugin/README.md`](./plugin/README.md).
 
 hosting23.com customers: install the **hosting23** plugin from the same marketplace instead (`/plugin install hosting23@epiclabs23`). It includes these ECP tools for the hosting you buy there, and you sign in on hosting23 in your browser, so no panel password is needed. See [`hosting23-plugin/README.md`](./hosting23-plugin/README.md).
 
@@ -45,7 +45,8 @@ The rest of this page is for using the server directly with any MCP client.
 ## Requirements
 
 - Node.js 18+
-- An ECP hosting account (username + password)
+- An ECP hosting account, on ECP and EHM versions that have Connected Apps (the panel's System › Connected Apps page)
+- A browser on the same computer, to approve the connection once per account
 - Some tools need a recent ECP: `ecp_shell_exec` and cPanel import need ECP 2.0.3+, DNS claim needs 2.0.4+, and the `ecp_apps_git_*` tools, `ecp_files_upload_limit` and `ecp_resource_bandwidth_usage` need 2.0.5+ (bandwidth also needs EHM 2.0.8+). On an older ECP these tools return a 404 error.
 - For `ecp_shell_exec`: an MCP client that supports elicitation (form mode)
 
@@ -65,18 +66,34 @@ You don't need to do either manually if you're adding it to an MCP client below 
 
 ## Configure
 
-This server is configured entirely through environment variables — no config file needed. See [`.env.sample`](./.env.sample) for the full list. The essentials:
+### Connecting accounts
 
-| Variable | Required | Description |
-|---|---|---|
-| `ECP_URL` | yes | Your ECP address: `yourdomain.com`, the panel address `https://yourdomain.com:2323`, or the API URL `https://yourdomain.com:2324/api` all work. (`ECP_API_BASE_URL` is the older name and still works.) |
-| `ECP_ACCOUNT_USERNAME` | yes | The hosting account to log in as. One server instance manages one account. |
-| `ECP_ACCOUNT_PASSWORD` | yes | That account's password. |
-| `ECP_REMEMBER` | no | `true` for a 30-day session instead of 24h. |
+No username or password is configured. Ask the assistant to connect your account (or call `ecp_accounts_connect` with the panel address): your ECP panel opens in the browser, you log in there if needed and press **Approve**. The server can hold several accounts; the ECP tools work on the one in use.
+
+| Tool | What it does |
+|---|---|
+| `ecp_accounts_connect` | Opens the panel's approval page and waits for Approve (up to 90 s a call; call again to keep waiting). The new account becomes the one in use. |
+| `ecp_accounts_list` | Connected accounts and which one is in use. |
+| `ecp_accounts_switch` | Use another connected account, by username or panel address. |
+| `ecp_accounts_disconnect` | End the connection in the panel and forget it here. |
+
+What is kept on your computer, per account: a refresh token that works for this app's connection only. It changes on every use, and if an old copy is ever used again ECP ends the connection, so a stolen copy is cut off. It ends when you remove the app in the panel (System › Connected Apps), when the account password changes, or after 90 days unused. Files are in `ECP_MCP_STATE_DIR` (default `~/.config/ecp-mcp-server`, `%APPDATA%\ecp-mcp-server` on Windows), readable only by you. The account in use is per chat window: switching in one window doesn't move another.
+
+### Settings
+
+All optional, through environment variables. See [`.env.sample`](./.env.sample).
+
+| Variable | Description |
+|---|---|
+| `ECP_URL` | The panel `ecp_accounts_connect` uses when none is named: `yourdomain.com`, `https://yourdomain.com:2323`, or `https://yourdomain.com:2324/api`. (`ECP_API_BASE_URL` is the older name.) |
+| `ECP_MCP_STATE_DIR` | Where connected accounts are kept (see above). |
+| `ECP_MCP_NO_BROWSER` | `1` to only return the approval link instead of opening the browser (e.g. over SSH). |
 | `ECP_UPLOAD_DIRS` | no | Folders on this computer that `ecp_files_upload` and the `sql_file_path` imports may read from without asking, separated by `:` (`;` on Windows). Your MCP client's own working folders (MCP roots, e.g. Claude Code's project folder) are always allowed. |
 | `ECP_TLS_INSECURE` | no | Dev-only escape hatch for a self-signed ECP instance. Never set this for a real account — see the comment in `.env.sample`. |
 
-The ECP plugin passes its options as `CLAUDE_PLUGIN_OPTION_PANEL_URL`, `_USERNAME`, `_PASSWORD` and `_UPLOAD_FOLDER` (the names the Claude plugin directory accepts). They take precedence over the `ECP_*` names above, and a plugin setup gets the 30-day session unless `ECP_REMEMBER` says otherwise.
+The ECP plugin passes its options as `CLAUDE_PLUGIN_OPTION_PANEL_URL` and `_UPLOAD_FOLDER` (the names the Claude plugin directory accepts). They take precedence over the `ECP_*` names above.
+
+`ECP_ACCOUNT_USERNAME`, `ECP_ACCOUNT_PASSWORD` and `ECP_REMEMBER` are no longer read (since 0.8.0). If they're still set, the server logs a reminder to delete them.
 
 ## Use it
 
@@ -86,12 +103,10 @@ The ECP plugin passes its options as `CLAUDE_PLUGIN_OPTION_PANEL_URL`, `_USERNAM
 claude mcp add ecp-mcp-server \
   --scope user \
   -e ECP_URL=https://yourdomain.com:2323 \
-  -e ECP_ACCOUNT_USERNAME=youraccount \
-  -e ECP_ACCOUNT_PASSWORD=yourpassword \
   -- npx ecp-mcp-server
 ```
 
-Restart Claude Code (MCP servers load at session start), then just ask — "list my apps," "check disk usage," "show me the last few notifications."
+Restart Claude Code (MCP servers load at session start), ask it to connect your ECP account and approve in the browser, then just ask — "list my apps," "check disk usage," "show me the last few notifications."
 
 ### Claude Desktop
 
@@ -104,9 +119,7 @@ Add to your `claude_desktop_config.json`:
       "command": "npx",
       "args": ["ecp-mcp-server"],
       "env": {
-        "ECP_URL": "https://yourdomain.com:2323",
-        "ECP_ACCOUNT_USERNAME": "youraccount",
-        "ECP_ACCOUNT_PASSWORD": "yourpassword"
+        "ECP_URL": "https://yourdomain.com:2323"
       }
     }
   }
@@ -125,7 +138,8 @@ A hosting provider's own MCP server can mount the same tools. Importing the pack
 import { EcpClient, createToolContext, ecpToolInstructions, registerEcpTools } from "ecp-mcp-server";
 
 // Sign in with a one-time code minted by EHM for this account (fetched again whenever the
-// session runs out), or with { username, password } as the standalone server does.
+// session runs out), with your own tokenSource ({ getAccessToken, renewAccessToken }),
+// or with { username, password }.
 const client = new EcpClient({ baseUrl: "https://example.com:2324/api", getSignInCode });
 registerEcpTools(server, {
   getClient: () => client, // called on every tool call, so it can switch accounts

@@ -2,11 +2,9 @@
   "mcpServers": {
     "ecp": {
       "command": "npx",
-      "args": ["-y", "ecp-mcp-server@^0.6.1"],
+      "args": ["-y", "ecp-mcp-server@^0.8.0"],
       "env": {
         "CLAUDE_PLUGIN_OPTION_PANEL_URL": "${user_config.panel_url}",
-        "CLAUDE_PLUGIN_OPTION_USERNAME": "${user_config.username}",
-        "CLAUDE_PLUGIN_OPTION_PASSWORD": "${user_config.password}",
         "CLAUDE_PLUGIN_OPTION_UPLOAD_FOLDER": "${user_config.upload_folder}"
       }
     }

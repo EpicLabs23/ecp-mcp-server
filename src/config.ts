@@ -33,20 +33,8 @@ export function panelUrlFromApiBase(apiBaseUrl: string): string {
   return apiBaseUrl.replace(/:2324\/api\/?$/, ":2323");
 }
 
-export interface EcpConfig {
-  apiBaseUrl: string;
-  username: string;
-  password: string;
-  remember: boolean;
-}
-
-export type ConfigResult =
-  | { ok: true; config: EcpConfig }
-  | { ok: false; problem: string; apiBaseUrl?: string };
-
 const read = (name: string): string => process.env[name]?.trim() ?? "";
 
-// ECP_URL is the friendly name; ECP_API_BASE_URL is kept for existing setups.
 // Unexpanded "${...}" placeholders (a plugin option that was never filled in)
 // count as empty.
 const value = (name: string): string => {
@@ -60,41 +48,26 @@ const value = (name: string): string => {
 // stay for .env and hand-written MCP configs.
 export const pluginOption = (key: string): string => value(`CLAUDE_PLUGIN_OPTION_${key.toUpperCase()}`);
 
-export function loadConfig(): ConfigResult {
-  const fromPlugin = pluginOption("panel_url");
-  const address = fromPlugin || value("ECP_URL") || value("ECP_API_BASE_URL");
-  const username = pluginOption("username") || value("ECP_ACCOUNT_USERNAME");
-  const password = pluginOption("password") || value("ECP_ACCOUNT_PASSWORD");
-  // The plugin can't pass fixed values, so it gets the 30-day session it
-  // used to ask for with ECP_REMEMBER=true. An explicit ECP_REMEMBER wins.
-  const rememberSetting = value("ECP_REMEMBER").toLowerCase();
-  const remember = rememberSetting ? rememberSetting === "true" : Boolean(fromPlugin);
+export interface ServerSettings {
+  /** The panel ecp_accounts_connect uses when none is named (ECP_URL or the plugin's panel_url). */
+  defaultPanel: string | null;
+  /** A setting that is wrong, to report; the server still starts. */
+  problem: string | null;
+  /** An ECP username or password was set. They're no longer used (accounts are approved in the panel). */
+  passwordIgnored: boolean;
+}
 
-  let apiBaseUrl: string | undefined;
-  if (address) {
-    try {
-      apiBaseUrl = normalizeApiBaseUrl(address);
-    } catch (err) {
-      return { ok: false, problem: (err as Error).message };
-    }
+// ECP_URL is the friendly name; ECP_API_BASE_URL is kept for existing setups.
+export function loadSettings(): ServerSettings {
+  const address = pluginOption("panel_url") || value("ECP_URL") || value("ECP_API_BASE_URL");
+  const passwordIgnored = Boolean(
+    pluginOption("password") || value("ECP_ACCOUNT_PASSWORD") || pluginOption("username") || value("ECP_ACCOUNT_USERNAME"),
+  );
+  if (!address) return { defaultPanel: null, problem: null, passwordIgnored };
+  try {
+    normalizeApiBaseUrl(address);
+    return { defaultPanel: address, problem: null, passwordIgnored };
+  } catch (err) {
+    return { defaultPanel: null, problem: (err as Error).message, passwordIgnored };
   }
-
-  const missing = [
-    !address && "your ECP panel address",
-    !username && "your ECP username",
-    !password && "your ECP password",
-  ].filter(Boolean) as string[];
-  if (missing.length > 0 || !apiBaseUrl) {
-    return { ok: false, problem: `ECP isn't set up yet: missing ${missing.join(", ")}.`, apiBaseUrl };
-  }
-
-  return {
-    ok: true,
-    config: {
-      apiBaseUrl,
-      username,
-      password,
-      remember,
-    },
-  };
 }
