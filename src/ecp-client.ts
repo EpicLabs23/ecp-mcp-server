@@ -162,8 +162,15 @@ export class EcpClient {
       }
       throw new Error(`ECP login failed (${res.status}): ${text}`);
     }
+    const data = (await res.json()) as AuthResponse & { two_factor_required?: boolean };
+    // Two-factor sign-in is on for this account: a password alone can't
+    // sign in. Browser approval (ecp_accounts_connect) still works.
+    if (data.two_factor_required) {
+      throw new Error(
+        "This ECP account has two-factor sign-in on, so it can't sign in with a username and password here. Connect it with browser approval instead (ecp_accounts_connect).",
+      );
+    }
     this.captureRefreshCookie(res);
-    const data = (await res.json()) as AuthResponse;
     this.setAccessToken(data.access_token);
   }
 
