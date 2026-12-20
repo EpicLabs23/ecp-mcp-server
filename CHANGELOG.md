@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.8.0 — 2026-12-20
+
+Plugin 0.4.0 uses this release. Needs EHM 2.1.2 and an ECP 2.1.2 image on the account.
 
 ### Changed (breaking)
 - The standalone server no longer signs in with a username and password. Accounts are connected with `ecp_accounts_connect`: the customer approves the app in their own ECP panel in the browser (PKCE, answer to a 127.0.0.1 address), and the server keeps only a per-connection refresh token that rotates on every use (0600 file per account in `ECP_MCP_STATE_DIR`). `ECP_ACCOUNT_USERNAME`, `ECP_ACCOUNT_PASSWORD` and `ECP_REMEMBER` are ignored, with a reminder logged to delete them. Needs ECP and EHM with Connected Apps (T-ECPCONN).
