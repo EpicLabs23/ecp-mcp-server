@@ -6,6 +6,9 @@
 - The standalone server no longer signs in with a username and password. Accounts are connected with `ecp_accounts_connect`: the customer approves the app in their own ECP panel in the browser (PKCE, answer to a 127.0.0.1 address), and the server keeps only a per-connection refresh token that rotates on every use (0600 file per account in `ECP_MCP_STATE_DIR`). `ECP_ACCOUNT_USERNAME`, `ECP_ACCOUNT_PASSWORD` and `ECP_REMEMBER` are ignored, with a reminder logged to delete them. Needs ECP and EHM with Connected Apps (T-ECPCONN).
 - Plugin: the username and password options are gone; the panel address is optional.
 
+### Changed
+- `ecp_system_update` no longer takes `hosting_environment`: an account can choose only the version, the hosting type is changed by the provider in EHM.
+
 ### Added
 - Several ECP accounts in one server: `ecp_accounts_connect`, `ecp_accounts_list`, `ecp_accounts_switch`, `ecp_accounts_disconnect`. The ECP tools work on the account in use, kept per server process so one chat window can't move another to a different account.
 - Library: `EcpClient` takes a `tokenSource` (`getAccessToken`, `renewAccessToken`) as a third way to sign in.

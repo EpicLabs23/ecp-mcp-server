@@ -95,11 +95,10 @@ export const systemTools: ToolDef[] = [
   {
     name: "ecp_system_update",
     description:
-      "Apply an ECP/hosting update (what ECP's own Update button does): EHM rebuilds this account's container on the current or given hosting environment/version, then restores logins, settings and site configs. Files and databases are kept, but every site restarts and is briefly offline. Check ecp_system_check_for_update first. It does not change any password.",
+      "Apply an ECP/hosting update (what ECP's own Update button does): EHM rebuilds this account's container on the latest or given version of its current hosting type (only the hosting provider can change the type), then restores logins, settings and site configs. Files and databases are kept, but every site restarts and is briefly offline. Check ecp_system_check_for_update first. It does not change any password.",
     inputSchema: {
       ecp_password: z.string().optional().describe("Not used by ECP; accepted for compatibility with older clients."),
-      hosting_environment: z.string().optional(),
-      hosting_version: z.string().optional(),
+      hosting_version: z.string().optional().describe("Version to move to. Leave out for the latest."),
       confirm: z.literal(true),
     },
     handler: async (args, client) => client.request("POST", "system/update", { body: args }),
