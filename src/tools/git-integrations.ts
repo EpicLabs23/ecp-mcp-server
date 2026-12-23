@@ -12,6 +12,15 @@ import type { ToolDef } from "./types.js";
 // and correctly implemented (no shell injection, per docs/GIT_WEBHOOKS.md),
 // but the command runs unattended later, so it's confirm-gated.
 
+// Checked against ecp-go handler/webhook.go (RunWebhookCommands).
+const WEBHOOK_COMMANDS_HELP =
+  "Commands run in order, each with `bash -lc` in the app's app_root_directory as the account user. Three names are built in instead of run by the shell: " +
+  "`git-pull` (the same update as ecp_apps_git_pull, with the app's git login), `app-restart` and `app-stop` (the app's supervisor process). " +
+  "A typical list: `git-pull`, then the install/build commands, then `app-restart`. " +
+  "A failed git-pull stops the list, but any other failed command does not: the next one still runs, so `app-restart` follows even a failed build. " +
+  "If the build deletes its old output first (Nest's deleteOutDir, many bundlers), put install+build in one script in the repo that restores the previous build when it fails, and run that script as one command. " +
+  "The commands run before ECP answers the provider, so a build longer than about 10 seconds shows on GitHub as a timed-out delivery even when it succeeds; check ecp_git_webhook_deliveries and the app instead.";
+
 const commandsShape = z.array(z.object({ title: z.string().optional(), command: z.string() }));
 
 export const gitIntegrationTools: ToolDef[] = [
@@ -56,7 +65,9 @@ export const gitIntegrationTools: ToolDef[] = [
   },
   {
     name: "ecp_git_webhook_create",
-    description: "Create a deploy webhook for an app: runs `commands` automatically whenever a matching push arrives. Review each command carefully before confirming.",
+    description:
+      "Create a deploy webhook for an app: runs `commands` automatically whenever a matching push arrives. Review each command carefully before confirming. " +
+      WEBHOOK_COMMANDS_HELP,
     inputSchema: {
       app_id: z.union([z.string(), z.number()]),
       provider: z.enum(["github", "gitlab", "bitbucket"]),
@@ -71,7 +82,9 @@ export const gitIntegrationTools: ToolDef[] = [
   },
   {
     name: "ecp_git_webhook_update",
-    description: "Update an app's deploy-webhook branch filter and/or commands. Review each command carefully before confirming.",
+    description:
+      "Update an app's deploy-webhook branch filter and/or commands. Review each command carefully before confirming. " +
+      WEBHOOK_COMMANDS_HELP,
     inputSchema: {
       app_id: z.union([z.string(), z.number()]),
       provider: z.enum(["github", "gitlab", "bitbucket"]),
@@ -104,7 +117,9 @@ export const gitIntegrationTools: ToolDef[] = [
   },
   {
     name: "ecp_git_webhook_deliveries",
-    description: "List an app's webhook delivery history (for debugging why a push didn't deploy).",
+    description:
+      "List an app's webhook delivery history (for debugging why a push didn't deploy). 'accepted' means the commands ran, not that they succeeded: " +
+      "check the app (ecp_apps_git_info for the commit, ecp_files_list for fresh build output, ecp_apps_tail_logs after a restart).",
     inputSchema: { app_id: z.union([z.string(), z.number()]) },
     handler: async (args, client) => client.request("GET", `account-git/apps/${args.app_id}/webhook/deliveries`),
   },
