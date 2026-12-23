@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.8.1 — 2026-12-23
 
 ### Fixed
 - The approval page opened on port 2323, which ECP no longer serves. The panel is now the API's own address without `/api`: port 2324 of the primary domain. A 2323 address is still accepted and moved to 2324.
