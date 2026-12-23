@@ -21,6 +21,7 @@ Read **hosting23-assistant** first if it isn't loaded.
 Ask at most one question if it's unclear:
 - **"Just a website, blog or shop"**, no code of their own: **WordPress** (section 3). This is the right default for non-technical customers.
 - **They have code** (a GitHub link, a zip, "my developer gave me..."): **app from code** (section 4).
+- **An app already runs there from an upload and should now update from Git**: build a new Git app next to it (section 4) and switch over (section 4, "Moving to Git").
 - **A site on another host with cPanel**: `ecp_cpanel_discover`, then `ecp_cpanel_import_start` (their OK first), then follow `ecp_cpanel_import_status`.
 - **n8n** (workflow automation): start with `ecp_n8n_status` and follow the tool descriptions in order (install, activate, create owner, HTTPS, restart).
 
@@ -39,10 +40,14 @@ Then pick the web address: `ecp_domains_list_all`. A new subdomain such as `shop
 2. **What it is:** `ecp_apps_detect` gives stack, runtime, web root, database needs, and install, build and start commands.
 3. **Runtime:** no exact version given means the latest LTS that fits; use `ecp_asdf_recommend`, install with `ecp_asdf_install` if missing (takes minutes), then `ecp_apps_deploy_step` action `configure`.
 4. **Database** if needed: create one with the `ecp_mysql_*` or `ecp_postgres_*` tools, get host and port from `ecp_db_connection_info`, and write the app's settings file with `ecp_files_write` after showing them what goes in it.
-5. **Install, build, start:** `ecp_apps_deploy_step` with `install`, `build` (if any), then `start`. Check `ecp_apps_tail_logs` between steps.
+5. **Install, build, start:** `ecp_apps_deploy_step` with `install`, `build` (if any), then `start`. Install and build show no output, and `ecp_apps_tail_logs` only shows the started program: tell they finished by what they make (`ecp_files_list` on `node_modules`/`vendor`, then the build folder and its times). After `start`, `ecp_apps_tail_logs` shows whether it came up.
 6. **Connect the address:** static site `ecp_apps_update_static_domain`; PHP `ecp_apps_update_domain`; a program listening on a port `ecp_apps_update_domain` then `ecp_network_update_port_maps`.
 7. Turn on HTTPS (section 6), open the address and check it loads. If not, **hosting23-fix-a-problem**.
-8. Offer automatic deploys on every push (`ecp_git_webhook_create`), after explaining what it will run and getting a yes.
+8. Offer automatic deploys on every push (`ecp_git_webhook_create`), after explaining what it will run and getting a yes. Commands run in the app folder in order; `git-pull`, `app-restart` and `app-stop` are built in. Usually: `git-pull`, one install-and-build script kept in the repo, `app-restart`. Only a failed `git-pull` stops the list, so `app-restart` still runs after a failed build: the script should put the previous build back when it fails. GitHub shows long deploys as timed out even when they work; check `ecp_git_webhook_deliveries`, `ecp_apps_git_info` and the site after a test push.
+
+**Moving to Git.** Deleting an app removes its whole folder, `.env` and uploads included. Copy what git doesn't carry out of the folder first (`ecp_files_copy`), create the Git app in a **new** folder, copy those files in, install and build it, then stop the old app, start the new one, `ecp_apps_update_domain`, and `ecp_network_update_port_maps` with the new `app_id` and `force: true`. Check the site, and only then delete the old app (their OK first).
+
+**Checking from outside.** A default "Welcome to nginx" page or a certificate for another name can be your own stale DNS cache. Ask the domain's nameservers (`dig @<ns> <domain>`) and test that address before changing anything.
 
 ## 5. Safety on the panel
 

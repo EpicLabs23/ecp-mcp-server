@@ -12,6 +12,7 @@ Read the **ecp-assistant** skill first if it isn't loaded: plain language, conne
 Ask at most one question if it isn't clear:
 - **"I just want a website / blog / shop"** with no code of their own → **WordPress** (section 2). This is the right default for non-technical users.
 - **They have code** (a GitHub link, a zip, "my developer gave me…") → **app from code** (section 3).
+- **An app already runs here from an upload and they want it deployed from Git** ("so pushes update it") → **move to Git** (section 6).
 - **They have a site on another host running cPanel** → **cPanel import** (section 4).
 - **They want n8n** (workflow automation) → **n8n** (section 5).
 
@@ -39,10 +40,10 @@ Afterwards these help: `ecp_managed_wordpress_purge_cache` (changes not showing)
 2. **Find out what it is**: `ecp_apps_detect` on the app folder. It tells you the stack, runtime, web root, whether it needs a database, and suggested install/build/start commands. If `root_ambiguous`, pick the right candidate and call again.
 3. **Runtime**: if detect gave no exact version, `ecp_asdf_recommend` with its `runtime_constraints`; install with `ecp_asdf_install` if missing (it takes minutes; poll `ecp_asdf_list_installed_versions`), then `ecp_apps_deploy_step` action `configure` with `stack_version` + `asdf_key`.
 4. **Database** if needed: create one (**ecp-databases**) and put the connection details in the app's settings file (usually `.env`) with `ecp_files_write`, after showing the user what you'll write. Get host/port from `ecp_db_connection_info`.
-5. **Install, build, start**: `ecp_apps_deploy_step` with `install`, then `build` (if any), then `start`. Install/build show no output: check with `ecp_apps_tail_logs` and wait for them to finish before the next step. For a plain static site or PHP app there's nothing to start.
+5. **Install, build, start**: `ecp_apps_deploy_step` with `install`, then `build` (if any), then `start`. Install/build show no output, and `ecp_apps_tail_logs` only shows the started program, not them. Tell they're done by what they make: `ecp_files_list` on `node_modules`/`vendor`, then on the build output (`dist`, `build`, `.next`) and its times. Only then go to the next step. After `start`, `ecp_apps_tail_logs` shows whether it came up. For a plain static site or PHP app there's nothing to start.
 6. **Connect the address**: static site → `ecp_apps_update_static_domain`; PHP → `ecp_apps_update_domain` (with `php_version` from `ecp_lsphp_installed_versions` if needed); a program listening on a port (Node, Python, Go…) → `ecp_apps_update_domain` then `ecp_network_update_port_maps` with the app's port and `app_id`.
-7. **HTTPS** (**ecp-domains-https**), then open the site address and check it loads. If not, use **ecp-fix-my-site**.
-8. Offer automatic deploys on every push (`ecp_git_webhook_create`), explaining the commands it will run and getting a yes.
+7. **HTTPS** (**ecp-domains-https**), then open the site address and check it loads. If not, use **ecp-fix-my-site**. If you check from your own machine and see a default "Welcome to nginx" page or a certificate for another name, first ask the domain's own nameservers for its address (`dig @<ns> <domain>`) and test against that address (`curl --resolve <domain>:443:<ip>`): a stale DNS cache can show you another server.
+8. Offer automatic deploys on every push (`ecp_git_webhook_create`), explaining the commands it will run and getting a yes. Use the recipe in `references/git-deploys.md`: the order of commands and what happens when one fails matter.
 
 ## 4. Moving from cPanel
 
@@ -62,3 +63,15 @@ Afterwards these help: `ecp_managed_wordpress_purge_cache` (changes not showing)
 7. Tell them the address and their login, and to download the **encryption key** from the n8n page in ECP and keep it safe: without it a restored backup can't decrypt their saved credentials. You can't fetch it for them. Mention that Code nodes run JavaScript only (Python is turned off on this hosting).
 
 Later: `ecp_n8n_update` then `ecp_n8n_activate` (it backs up first; `ecp_n8n_rollback` undoes it, after their OK), `ecp_n8n_restart`, `ecp_n8n_uninstall` (keeps their data unless they explicitly want it deleted).
+
+## 6. Moving an existing app to Git
+
+For an app that was uploaded and should now update from its repository. Deleting the old app removes its whole folder, so build the new one alongside it and switch over; the site is down only between stopping the old program and starting the new one.
+
+1. `ecp_apps_get` the old app: note its commands, runtime, domain and port map. Find the files git doesn't carry (usually `.env`, sometimes uploads or a local database) with `ecp_files_list` (`hidden_files: true`). Copy them out of the app folder with `ecp_files_copy` (e.g. to `~/<app>-data`). Data the app writes, such as uploads, is best kept outside the app folder for good, with the app's settings pointing there.
+2. Make sure the account's git connection can see the repo (`ecp_git_list_repos`), then `ecp_apps_create_from_git` into a **new** folder. `ecp_apps_git_info` shows when the clone is done and which commit it has.
+3. Copy the saved files into the new folder, pin the same runtime (`configure`), and run `install` and `build` with the old app's commands (section 3 step 5 for how to tell they finished). Migrations against the same database normally find nothing to do.
+4. Switch: `stop` the old app, `start` the new one, `ecp_apps_update_domain` to the domain, then `ecp_network_update_port_maps` for each port map the old app used, with the new `app_id` and `force: true`. Check the site (section 3 step 7).
+5. Only when it works: `ecp_apps_delete` the old app, with their OK. Until then the old one can be started again.
+6. Set up the deploy webhook (`references/git-deploys.md`) and test it with a real push.
+

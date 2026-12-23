@@ -207,6 +207,7 @@ export const domainTools: ToolDef[] = [
       "Update a port mapping and its nginx config. Can affect site routing. " +
       "Pass app_id to also attach this port map to a process-based app (sets the app's port_map_id, as ecp-ui's Domain & Port step does) - " +
       "if another app already holds this domain/port the call fails with 409 unless force is true, which detaches it from that app. " +
+      "It doesn't set the app's own domain field: call ecp_apps_update_domain for the app as well. " +
       "Not for php/static/wordpress apps - those use ecp_apps_update_domain.",
     inputSchema: {
       domain: z.string(),

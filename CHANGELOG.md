@@ -6,6 +6,8 @@
 - The approval page opened on port 2323, which ECP no longer serves. The panel is now the API's own address without `/api`: port 2324 of the primary domain. A 2323 address is still accepted and moved to 2324.
 
 ### Added
+- Deploy guidance from moving a live Node app from an upload to Git: `ecp_git_webhook_create`/`_update` describe how commands run (built-in `git-pull`, `app-restart`, `app-stop`; only a failed `git-pull` stops the list, so a restart follows a failed build; GitHub shows long deploys as timed out). `ecp_apps_delete` warns that untracked files go with the folder, `ecp_apps_deploy_step` says how to tell install/build finished, `ecp_network_update_port_maps` that it doesn't set the app's domain, and `ecp_git_webhook_deliveries` that `accepted` isn't success.
+- Skills: ecp-launch-website gains "Moving an existing app to Git" and `references/git-deploys.md` (webhook recipe, a build-restoring deploy script, troubleshooting); hosting23-deploy-my-app gets the same in short. Both warn that a stale DNS cache can make a working site look broken.
 - Access hostnames (ECP on 443 of its own name), given with their port or API path: `https://cp.example.com:443` or `https://cp.example.com/api`. An address without a port still always means 2324: what `<host>/api` answers on 443 never picks the endpoint, since on the primary domain that is the customer's website and anyone controlling it could fake ECP's reply. Nothing asks the network which endpoint to use. Library: `panelUrlFromAddress`.
 
 ## 0.8.0 — 2026-12-20

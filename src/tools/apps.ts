@@ -84,7 +84,8 @@ export const appsTools: ToolDef[] = [
   },
   {
     name: "ecp_apps_delete",
-    description: "Delete an app: stops its supervisor process (if any) and removes its files. Irreversible.",
+    description: "Delete an app: stops its supervisor process (if any) and removes its folder, including files git doesn't track (.env, uploads, local data). Irreversible. " +
+      "Copy anything to keep out of the folder first (ecp_files_copy). To replace an app (e.g. an uploaded one with a git one), build the new app in another folder, switch the domain to it, check it, and only then delete the old one.",
     inputSchema: { id: z.union([z.string(), z.number()]), confirm: z.literal(true) },
     handler: async (args, client) => client.request("DELETE", `apps/${args.id}`),
   },
@@ -118,7 +119,8 @@ export const appsTools: ToolDef[] = [
     name: "ecp_apps_deploy_step",
     description:
       "Run one step of an app's deploy lifecycle. action='start'|'stop'|'restart'|'remove' manage the app's supervisor process and return a real result. " +
-      "action='install'|'build' run a command in the background via app_root_directory (install_command/build_command) but this tool CANNOT show you their output - check ecp_apps_tail_logs or the app's own state afterward. " +
+      "action='install'|'build' run a command in the background via app_root_directory (install_command/build_command) but this tool CANNOT show you their output, and ecp_apps_tail_logs shows only the started process, not these steps. " +
+      "Confirm they finished by what they produce: ecp_files_list on node_modules / vendor and on the build output (e.g. dist), and its modified times. Wait for install to finish before build, and build before start. " +
       "action='configure' pins an asdf runtime version for the app root (requires both stack_version and asdf_key - without asdf_key nothing is pinned) and also returns no output. " +
       "ecp_apps_detect gives you deploy_type, framework_hint, asdf_key, web_root_directory and suggested commands to fill these in.",
     inputSchema: {
