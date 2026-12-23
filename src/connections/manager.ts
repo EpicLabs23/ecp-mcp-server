@@ -1,6 +1,6 @@
 import { EcpClient } from "../ecp-client.js";
 import type { EcpTokenSource } from "../ecp-client.js";
-import { normalizeApiBaseUrl, panelUrlFromApiBase, resolveApiBaseUrl } from "../config.js";
+import { normalizeApiBaseUrl, panelUrlFromApiBase } from "../config.js";
 import { ConnectFlow } from "./connect-flow.js";
 import type { AccountStore, StoredAccount } from "./store.js";
 
@@ -237,7 +237,7 @@ export class AccountManager {
    * until endConnect, so the call after the customer approves gets the result.
    */
   async startConnect(address: string, clientName: string): Promise<ConnectFlow> {
-    const apiBaseUrl = await resolveApiBaseUrl(address);
+    const apiBaseUrl = normalizeApiBaseUrl(address);
     if (this.flow && this.flow.apiBaseUrl === apiBaseUrl) return this.flow;
     this.flow?.cancel();
     this.flow = null;

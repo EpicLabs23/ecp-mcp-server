@@ -6,7 +6,7 @@
 - The approval page opened on port 2323, which ECP no longer serves. The panel is now the API's own address without `/api`: port 2324 of the primary domain. A 2323 address is still accepted and moved to 2324.
 
 ### Added
-- Access hostnames (ECP on 443 of its own name), given with their port or API path: `https://cp.example.com:443` or `https://cp.example.com/api`. An address without a port still always means 2324: what `<host>/api` answers on 443 never picks the endpoint, since on the primary domain that is the customer's website and anyone controlling it could fake ECP's reply. When 2324 isn't ECP but 443 answers like it, `ecp_accounts_connect` stops and asks for the `:443` form. Library: `resolveApiBaseUrl`, `looksLikeEcpApi`, `panelUrlFromAddress`.
+- Access hostnames (ECP on 443 of its own name), given with their port or API path: `https://cp.example.com:443` or `https://cp.example.com/api`. An address without a port still always means 2324: what `<host>/api` answers on 443 never picks the endpoint, since on the primary domain that is the customer's website and anyone controlling it could fake ECP's reply. Nothing asks the network which endpoint to use. Library: `panelUrlFromAddress`.
 
 ## 0.8.0 — 2026-12-20
 

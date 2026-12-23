@@ -63,7 +63,7 @@ export function registerAccountTools(
           .string()
           .max(300)
           .optional()
-          .describe("The ECP panel address, e.g. https://example.com:2324, example.com, or an access hostname with its port, such as https://cp.example.com:443 (without a port the address means port 2324). Defaults to the address in this server's settings."),
+          .describe("The ECP panel address, e.g. https://example.com:2324, example.com, or an access hostname with its port, such as https://cp.example.com:443 (without a port the address means port 2324). Use only an address the customer gave: if connecting fails, ask them for the right one, never try another port or host on your own. Defaults to the address in this server's settings."),
       },
     },
     async ({ panel_url }) =>
