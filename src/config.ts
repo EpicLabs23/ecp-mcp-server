@@ -6,17 +6,25 @@
 //   https://example.com:2324/dashboard  (a copied panel link)
 //   https://example.com:2324/api        (the API)
 //   https://example.com:2323            (the old panel port, now retired)
-//   https://cp.example.com              (an access hostname, on 443)
+//   https://cp.example.com:443          (an access hostname, port given)
+//   https://cp.example.com/api          (an access hostname's API)
 // ecp-go serves the panel at the root and the API under /api, on port 2324 of
 // the primary domain. An access hostname (ehm-api docs/ACCESS_HOSTNAMES.md)
-// serves the same two on 443 of its own name. An address without a port could
-// be either, so resolveApiBaseUrl asks <host>/api before falling back to 2324.
+// serves the same two on 443 of its own name.
+//
+// An address without a port always means 2324. It is never switched to 443 on
+// the strength of what <host>/api answers: on the primary domain, 443 is the
+// customer's website, and anyone who controls it (a bad plugin, an XSS) could
+// fake ECP's reply and receive the approval flow, the customer's password on
+// a look-alike page, and every later tool call. An access hostname is used only
+// when the customer names it with its port or /api; resolveApiBaseUrl merely
+// suggests that form when 2324 isn't ECP and 443 looks like it.
 
 const PORT = 2324;
 const RETIRED_PORT = "2323";
 const EXAMPLE = "https://example.com:2324";
 
-function parseAddress(input: string): URL {
+function parseAddress(input: string): { url: URL; explicitPort: string } {
   let raw = input.trim();
   if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(raw)) raw = `https://${raw}`;
   let url: URL;
@@ -28,40 +36,35 @@ function parseAddress(input: string): URL {
   if (url.protocol !== "https:" && url.protocol !== "http:") {
     throw new Error(`"${input}" isn't a web address. Use your ECP panel address, e.g. ${EXAMPLE}`);
   }
-  return url;
+  // URL drops a scheme's default port (https://x:443 -> port ""), but a port
+  // the customer typed is a deliberate choice, so read it from the text.
+  const typed = /^[a-z][a-z0-9+.-]*:\/\/(?:[^@/?#]*@)?(?:\[[^\]]*\]|[^/:?#]*):(\d+)/i.exec(raw);
+  return { url, explicitPort: typed ? String(Number(typed[1])) : "" };
 }
 
-/**
- * The API base URLs an address can mean, most specific first. One entry when
- * the address settles it (an explicit port, or a path ending in /api); two
- * when it has no port: <host>/api (an access hostname on 443) and then
- * <host>:2324/api (the primary domain).
- */
-export function apiBaseCandidates(input: string): string[] {
-  const url = parseAddress(input);
+/** True when the address settles the endpoint itself: a port, or a path ending in /api. */
+function isExplicit(input: string): boolean {
+  const { url, explicitPort } = parseAddress(input);
+  return explicitPort !== "" || /\/api$/.test(url.pathname.replace(/\/+$/, ""));
+}
+
+/** The API base URL for an address. No network: an address without a port is the primary domain on 2324. */
+export function normalizeApiBaseUrl(input: string): string {
+  const { url, explicitPort } = parseAddress(input);
   const path = url.pathname.replace(/\/+$/, "");
   const standardPort = `${url.protocol}//${url.hostname}:${PORT}/api`;
-  if (url.port === RETIRED_PORT) return [standardPort];
+  if (explicitPort === RETIRED_PORT) return standardPort;
   // An explicit API URL is kept as given (an access hostname, a proxied or dev setup).
-  if (/\/api$/.test(path)) return [`${url.origin}${path}`];
-  if (url.port) return [`${url.origin}/api`];
-  return [`${url.origin}/api`, standardPort];
+  if (/\/api$/.test(path)) return `${url.origin}${path}`;
+  if (explicitPort) return `${url.origin}/api`;
+  return standardPort;
 }
 
 /**
- * The API base URL without asking the network: the last candidate, so an
- * address without a port is taken as the primary domain on 2324. Use
- * resolveApiBaseUrl where an access hostname must be recognised.
- */
-export function normalizeApiBaseUrl(input: string): string {
-  const all = apiBaseCandidates(input);
-  return all[all.length - 1];
-}
-
-/**
- * Whether apiBaseUrl is an ecp-go API: without a session, GET /api answers
- * 401 {"error":"Unauthorized"} as JSON. Anything else (a website, a timeout,
- * a refused connection, a redirect) is a no.
+ * Whether apiBaseUrl answers like an ecp-go API: without a session, GET /api
+ * is 401 {"error":"Unauthorized"} as JSON. Anything else (a website, a
+ * timeout, a refused connection, a redirect) is a no. Anyone can send that
+ * reply, so this is a hint for messages, never a reason to trust an endpoint.
  */
 export async function looksLikeEcpApi(apiBaseUrl: string, timeoutMs = 5000): Promise<boolean> {
   try {
@@ -80,19 +83,27 @@ export async function looksLikeEcpApi(apiBaseUrl: string, timeoutMs = 5000): Pro
 }
 
 /**
- * The API base URL for an address, recognising access hostnames: when the
- * address has no port, the 443 candidate is used if it answers like ECP,
- * otherwise <host>:2324/api.
+ * The API base URL to connect to: always normalizeApiBaseUrl's. When the
+ * address has no port and its 2324 doesn't answer like ECP but its 443 does,
+ * this stops with a message asking for the access hostname in explicit form,
+ * so the customer, not a reply from the network, decides to use 443.
  */
 export async function resolveApiBaseUrl(
   input: string,
   probe: (apiBaseUrl: string) => Promise<boolean> = looksLikeEcpApi,
 ): Promise<string> {
-  const all = apiBaseCandidates(input);
-  for (const candidate of all.slice(0, -1)) {
-    if (await probe(candidate)) return candidate;
+  const apiBaseUrl = normalizeApiBaseUrl(input);
+  if (isExplicit(input) || (await probe(apiBaseUrl))) return apiBaseUrl;
+  const { url } = parseAddress(input);
+  const onDefaultPort = `${url.origin}/api`;
+  if (await probe(onDefaultPort)) {
+    throw new Error(
+      `${url.hostname}:${PORT} doesn't answer like an ECP panel, but ${url.origin} does. ` +
+        `If ${url.origin} is your ECP access hostname, connect with "${url.origin}:443". ` +
+        `Use it only if you set that address up for your ECP panel.`,
+    );
   }
-  return all[all.length - 1];
+  return apiBaseUrl;
 }
 
 /** The panel URL to send users to for anything this server can't do: the API's origin. */
@@ -100,10 +111,9 @@ export function panelUrlFromApiBase(apiBaseUrl: string): string {
   return apiBaseUrl.replace(/\/api\/?$/, "");
 }
 
-/** The panel for an address, without asking the network: as given when it has no port, since that may be an access hostname. */
+/** The panel for an address, without asking the network. */
 export function panelUrlFromAddress(input: string): string {
-  const all = apiBaseCandidates(input);
-  return panelUrlFromApiBase(all[0]);
+  return panelUrlFromApiBase(normalizeApiBaseUrl(input));
 }
 
 const read = (name: string): string => process.env[name]?.trim() ?? "";

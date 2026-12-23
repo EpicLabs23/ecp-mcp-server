@@ -17,7 +17,7 @@ Run your ECP (Epic Control Panel) hosting account by chatting with Claude. You d
 
 You need:
 
-1. An ECP hosting account, and its **panel address** (the address you open to log into ECP, like `https://example.com:2324`, or an access hostname such as `https://cp.example.com`).
+1. An ECP hosting account, and its **panel address** (the address you open to log into ECP, like `https://example.com:2324`, or an access hostname with its port, like `https://cp.example.com:443`).
 2. **Node.js** installed on your computer (version 18 or newer, from [nodejs.org](https://nodejs.org), the "LTS" download). The plugin uses it to talk to your account.
 3. Claude Code (terminal, desktop app, or VS Code / JetBrains extension).
 

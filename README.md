@@ -85,7 +85,7 @@ All optional, through environment variables. See [`.env.sample`](./.env.sample).
 
 | Variable | Description |
 |---|---|
-| `ECP_URL` | The panel `ecp_accounts_connect` uses when none is named: `yourdomain.com`, `https://yourdomain.com:2324`, `https://yourdomain.com:2324/api`, or an access hostname such as `https://cp.yourdomain.com`. (`ECP_API_BASE_URL` is the older name.) |
+| `ECP_URL` | The panel `ecp_accounts_connect` uses when none is named: `yourdomain.com`, `https://yourdomain.com:2324`, `https://yourdomain.com:2324/api`, or an access hostname with its port, `https://cp.yourdomain.com:443` (an address without a port always means 2324). (`ECP_API_BASE_URL` is the older name.) |
 | `ECP_MCP_STATE_DIR` | Where connected accounts are kept (see above). |
 | `ECP_MCP_NO_BROWSER` | `1` to only return the approval link instead of opening the browser (e.g. over SSH). |
 | `ECP_UPLOAD_DIRS` | no | Folders on this computer that `ecp_files_upload` and the `sql_file_path` imports may read from without asking, separated by `:` (`;` on Windows). Your MCP client's own working folders (MCP roots, e.g. Claude Code's project folder) are always allowed. |

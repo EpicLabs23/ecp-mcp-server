@@ -36,7 +36,6 @@ import type { ToolContext, ToolDef } from "./tools/types.js";
 export { EcpClient } from "./ecp-client.js";
 export type { EcpClientOptions, EcpTokenSource, LocalFile } from "./ecp-client.js";
 export {
-  apiBaseCandidates,
   looksLikeEcpApi,
   normalizeApiBaseUrl,
   panelUrlFromAddress,
