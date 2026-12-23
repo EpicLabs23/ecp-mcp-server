@@ -35,7 +35,14 @@ import type { ToolContext, ToolDef } from "./tools/types.js";
 
 export { EcpClient } from "./ecp-client.js";
 export type { EcpClientOptions, EcpTokenSource, LocalFile } from "./ecp-client.js";
-export { normalizeApiBaseUrl, panelUrlFromApiBase } from "./config.js";
+export {
+  apiBaseCandidates,
+  looksLikeEcpApi,
+  normalizeApiBaseUrl,
+  panelUrlFromAddress,
+  panelUrlFromApiBase,
+  resolveApiBaseUrl,
+} from "./config.js";
 export type { AuditEntry } from "./audit-log.js";
 export type { ToolContext, ToolDef } from "./tools/types.js";
 

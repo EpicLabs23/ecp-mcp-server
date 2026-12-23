@@ -24,7 +24,7 @@
     "panel_url": {
       "type": "string",
       "title": "ECP panel address",
-      "description": "Optional. The address you open to log into ECP, e.g. https://example.com:2323 (just example.com works too). You connect your account by approving it in that panel in your browser; no password is saved.",
+      "description": "Optional. The address you open to log into ECP, e.g. https://example.com:2324 (just example.com, or an access hostname such as https://cp.example.com, works too). You connect your account by approving it in that panel in your browser; no password is saved.",
       "required": false
     },
     "upload_folder": {

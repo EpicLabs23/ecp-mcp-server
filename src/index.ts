@@ -2,7 +2,7 @@
 import "dotenv/config";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
-import { loadSettings, normalizeApiBaseUrl, panelUrlFromApiBase } from "./config.js";
+import { loadSettings, panelUrlFromAddress, panelUrlFromApiBase } from "./config.js";
 import { AccountManager } from "./connections/manager.js";
 import { AccountStore, defaultStateDir } from "./connections/store.js";
 import { registerAccountTools } from "./connections/tools.js";
@@ -39,11 +39,12 @@ if (settings.passwordIgnored) {
 const accounts = new AccountManager(new AccountStore(defaultStateDir()));
 
 // Where to send the user for what the tools can't do: the panel of the
-// account in use. ecp-go serves its browser UI on 2323 and its API on 2324.
+// account in use. ecp-go serves its browser UI and its API (/api) on 2324 of
+// the primary domain, or on 443 of an access hostname.
 let panelInUse: string | null = null;
 const panelUrl = (): string =>
   panelInUse ??
-  (settings.defaultPanel ? panelUrlFromApiBase(normalizeApiBaseUrl(settings.defaultPanel)) : "your ECP panel (port 2323 of your domain)");
+  (settings.defaultPanel ? panelUrlFromAddress(settings.defaultPanel) : "your ECP panel (port 2324 of your domain)");
 
 const server = new McpServer(
   { name: "ecp-mcp-server", version },

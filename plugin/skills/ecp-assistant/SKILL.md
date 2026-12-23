@@ -45,4 +45,4 @@ For a quick map of every tool by area, read `references/tool-map.md`.
 - **Connecting GitHub/GitLab/Bitbucket**: `ecp_git_authorize_url` gives a link; the user must open it in the browser and approve, then come back.
 - Anything interactive in a terminal (editors, prompts waiting for input).
 
-For these, send the user to the ECP panel in their browser (the address they log in with, port 2323) and tell them exactly which page and button to use.
+For these, send the user to the ECP panel in their browser (the address they log in with: port 2324 of their domain, or their access hostname) and tell them exactly which page and button to use.

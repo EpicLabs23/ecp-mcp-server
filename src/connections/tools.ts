@@ -63,14 +63,14 @@ export function registerAccountTools(
           .string()
           .max(300)
           .optional()
-          .describe("The ECP panel address, e.g. https://example.com:2323 or example.com. Defaults to the address in this server's settings."),
+          .describe("The ECP panel address, e.g. https://example.com:2324, example.com, or an access hostname such as https://cp.example.com. Defaults to the address in this server's settings."),
       },
     },
     async ({ panel_url }) =>
       audited("ecp_accounts_connect", { panel_url }, async () => {
         const address = panel_url?.trim() || opts.defaultPanel();
         if (!address) {
-          throw new Error("Which ECP panel? Ask the customer for the address they log into ECP at, e.g. https://example.com:2323.");
+          throw new Error("Which ECP panel? Ask the customer for the address they log into ECP at, e.g. https://example.com:2324.");
         }
         const flow = await accounts.startConnect(address, clientNameOf(server));
         let opened = true;

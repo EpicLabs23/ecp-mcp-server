@@ -1,6 +1,6 @@
 import { EcpClient } from "../ecp-client.js";
 import type { EcpTokenSource } from "../ecp-client.js";
-import { normalizeApiBaseUrl, panelUrlFromApiBase } from "../config.js";
+import { apiBaseCandidates, panelUrlFromApiBase, resolveApiBaseUrl } from "../config.js";
 import { ConnectFlow } from "./connect-flow.js";
 import type { AccountStore, StoredAccount } from "./store.js";
 
@@ -183,14 +183,14 @@ export class AccountManager {
   /** Finds a connected account by username or panel address. */
   async find(query: string): Promise<StoredAccount> {
     const all = await this.store.list();
-    let byAddress: string | null = null;
+    let byAddress: string[] = [];
     try {
-      byAddress = normalizeApiBaseUrl(query);
+      byAddress = apiBaseCandidates(query);
     } catch {
       // not an address
     }
     const q = query.trim().toLowerCase();
-    const hits = all.filter((a) => a.apiBaseUrl === byAddress || a.username.toLowerCase() === q);
+    const hits = all.filter((a) => byAddress.includes(a.apiBaseUrl) || a.username.toLowerCase() === q);
     if (hits.length === 1) return hits[0];
     if (hits.length > 1) {
       throw new Error(`More than one connected account matches "${query}": ${hits.map(label).join(", ")}. Give the panel address.`);
@@ -237,7 +237,7 @@ export class AccountManager {
    * until endConnect, so the call after the customer approves gets the result.
    */
   async startConnect(address: string, clientName: string): Promise<ConnectFlow> {
-    const apiBaseUrl = normalizeApiBaseUrl(address);
+    const apiBaseUrl = await resolveApiBaseUrl(address);
     if (this.flow && this.flow.apiBaseUrl === apiBaseUrl) return this.flow;
     this.flow?.cancel();
     this.flow = null;
