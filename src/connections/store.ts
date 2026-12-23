@@ -13,7 +13,7 @@ import { join } from "node:path";
 export interface StoredAccount {
   /** ecp-go's API base, e.g. https://example.com:2324/api. One panel = one account. */
   apiBaseUrl: string;
-  /** Where the customer opens the panel, e.g. https://example.com:2323. */
+  /** Where the customer opens the panel, e.g. https://example.com:2324. */
   panelUrl: string;
   username: string;
   connectionId: string;
